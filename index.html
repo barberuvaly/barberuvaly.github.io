@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a2d33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Barber Úvaly">
+<meta name="description" content="Objednej se k Barber Úvaly – vyber službu a volný čas.">
+<title>Barber Úvaly</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+<script src="config.js"></script>
+<script src="common.js"></script>
+</head>
+<body>
+<main>
+  <header class="hero" id="hero">
+    <img src="logo-512.png" alt="Barber Úvaly – mamut">
+    <h1 class="znacka">Barber<span>Úvaly</span></h1>
+  </header>
+
+  <div id="bannerIOS" class="banner skryte" role="note">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+    <div>Aby ti přišla připomínka termínu, přidej si appku na plochu: dole klepni na <b>Sdílet</b>, pak <b>Přidat na plochu</b> a otevři ji z plochy.</div>
+  </div>
+  <div id="bannerAndroid" class="banner skryte" role="note">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+    <div>Nainstaluj si appku na plochu, ať ti přijde připomínka termínu.
+      <div class="akce"><button id="instalovat" class="btn btn-tichy" type="button">Nainstalovat</button></div>
+    </div>
+  </div>
+
+  <!-- REZERVACE -->
+  <section id="vRezervace">
+    <div class="krok" id="k1">
+      <div class="krok-hlava"><span class="krok-cislo">1</span><h2 class="krok-nazev">Co to bude</h2></div>
+      <div id="sluzby" class="sluzby"><p class="napoveda" style="padding:14px 0">Načítám…</p></div>
+    </div>
+
+    <div class="krok ceka" id="k2">
+      <div class="krok-hlava"><span class="krok-cislo">2</span><h2 class="krok-nazev">Kdy</h2></div>
+      <div id="dny" class="dny"></div>
+    </div>
+
+    <div class="krok ceka" id="k3">
+      <div class="krok-hlava"><span class="krok-cislo">3</span><h2 class="krok-nazev">V kolik</h2></div>
+      <div id="casy" class="casy"><p class="napoveda">Nejdřív vyber službu a den.</p></div>
+    </div>
+
+    <div class="krok ceka" id="k4">
+      <div class="krok-hlava"><span class="krok-cislo">4</span><h2 class="krok-nazev">Na koho</h2></div>
+      <label for="jmeno">Jméno</label>
+      <input id="jmeno" autocomplete="name" maxlength="60">
+      <label for="telefon">Telefon</label>
+      <input id="telefon" type="tel" autocomplete="tel" maxlength="16" placeholder="777 123 456">
+      <label for="poznamka">Poznámka pro barbera</label>
+      <input id="poznamka" maxlength="200" placeholder="Nepovinné">
+      <p class="napoveda" id="pushInfo" style="margin-top:12px"></p>
+      <div id="chyba" class="chyba" role="alert"></div>
+    </div>
+  </section>
+
+  <!-- MOJE TERMÍNY -->
+  <section id="vMoje" class="skryte">
+    <div class="krok">
+      <div class="krok-hlava"><h2 class="krok-nazev" style="font-size:22px">Moje termíny</h2></div>
+      <div id="moje"></div>
+    </div>
+  </section>
+</main>
+
+<div class="lista" id="lista">
+  <div class="lista-obsah">
+    <div class="rekap" id="rekap"><b>Vyber službu</b>a pak čas, který ti sedí</div>
+    <button id="odeslat" class="btn btn-hlavni" type="button" disabled>Rezervovat</button>
+  </div>
+</div>
+
+<nav class="taby" aria-label="Navigace">
+  <button id="tabRez" type="button" aria-current="page">Rezervace</button>
+  <button id="tabMoje" type="button">Moje termíny</button>
+</nav>
+
+<script>
+const stav = { sluzba: null, datum: null, cas: null };
+let konfig = null, dotaz = 0;
+
+/* ---- přepínání ---- */
+function ukaz(kde) {
+  const rez = kde === 'rez';
+  $('vRezervace').classList.toggle('skryte', !rez);
+  $('vMoje').classList.toggle('skryte', rez);
+  $('lista').classList.toggle('skryte', !rez);
+  $('hero').classList.toggle('maly', !rez);
+  $('tabRez').toggleAttribute('aria-current', rez); if (rez) $('tabRez').setAttribute('aria-current', 'page');
+  $('tabMoje').toggleAttribute('aria-current', !rez); if (!rez) $('tabMoje').setAttribute('aria-current', 'page');
+  if (!rez) nactiMoje();
+  window.scrollTo(0, 0);
+}
+$('tabRez').onclick = () => ukaz('rez');
+$('tabMoje').onclick = () => ukaz('moje');
+
+/* ---- instalace ---- */
+if (!jeNaPlose && jeIOS) $('bannerIOS').classList.remove('skryte');
+document.addEventListener('lze-instalovat', () => { if (!jeNaPlose) $('bannerAndroid').classList.remove('skryte'); });
+$('instalovat').onclick = async () => {
+  if (!instalacniPrompt) return;
+  instalacniPrompt.prompt();
+  await instalacniPrompt.userChoice;
+  instalacniPrompt = null;
+  $('bannerAndroid').classList.add('skryte');
+};
+
+/* ---- rezervace ---- */
+function vyber(skupina, b) {
+  skupina.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', 'false'));
+  b.setAttribute('aria-pressed', 'true');
+}
+function aktualizuj() {
+  $('k2').classList.toggle('ceka', !stav.sluzba);
+  $('k3').classList.toggle('ceka', !(stav.sluzba && stav.datum));
+  $('k4').classList.toggle('ceka', !stav.cas);
+  const s = konfig && konfig.sluzby.find(x => x.id === stav.sluzba);
+  const r = $('rekap');
+  if (!s) r.replaceChildren(el('b', { textContent: 'Vyber službu' }), 'a pak čas, který ti sedí');
+  else if (!stav.datum) r.replaceChildren(el('b', { textContent: s.nazev }), 'Vyber den');
+  else if (!stav.cas) r.replaceChildren(el('b', { textContent: s.nazev }), hezkeDatum(stav.datum) + ', vyber čas');
+  else r.replaceChildren(el('b', { textContent: s.nazev + ' v ' + stav.cas }), hezkeDatum(stav.datum));
+  $('odeslat').disabled = !(stav.sluzba && stav.datum && stav.cas);
+}
+
+async function nactiCasy() {
+  stav.cas = null; aktualizuj();
+  const box = $('casy');
+  if (!stav.sluzba || !stav.datum) return;
+  box.replaceChildren(el('p', { className: 'napoveda', textContent: 'Hledám volné časy…' }));
+  const muj = ++dotaz;
+  try {
+    const casy = await api('volne', { datum: stav.datum, sluzba: stav.sluzba });
+    if (muj !== dotaz) return;
+    box.replaceChildren();
+    if (!casy.length) { box.append(el('p', { className: 'napoveda', textContent: 'Tenhle den je plno. Zkus jiný.' })); return; }
+    casy.forEach(c => {
+      const b = el('button', { className: 'cas', type: 'button', textContent: c });
+      b.setAttribute('aria-pressed', 'false');
+      b.onclick = () => {
+        stav.cas = c; vyber(box, b); aktualizuj();
+        if (!$('jmeno').value) setTimeout(() => $('k4').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+      };
+      box.append(b);
+    });
+  } catch (e) {
+    if (muj === dotaz) box.replaceChildren(el('div', { className: 'chyba', textContent: e.message }));
+  }
+}
+
+async function init() {
+  const kontakt = ulozeno('kontakt', {});
+  $('jmeno').value = kontakt.jmeno || '';
+  $('telefon').value = kontakt.telefon || '';
+
+  const t = new URLSearchParams(location.search).get('t');
+  if (t && /^[a-z0-9]+\.[a-z0-9]+$/i.test(t)) {
+    const [id, token] = t.split('.');
+    const seznam = ulozeno('terminy', []);
+    if (!seznam.some(x => x.id === id)) { seznam.push({ id, token }); uloz('terminy', seznam); }
+    history.replaceState(null, '', BASE);
+    ukaz('moje');
+  }
+
+  pushPripraven.then(() => {
+    if (!pushPodporovan()) {
+      $('pushInfo').textContent = jeIOS && !jeNaPlose
+        ? 'Připomínka termínu přijde, jen když máš appku na ploše.'
+        : 'Tenhle prohlížeč neumí připomínky, termín si poznamenej.';
+    } else {
+      $('pushInfo').textContent = 'Den předem a 2 hodiny předem ti přijde připomínka.';
+    }
+  });
+
+  try {
+    konfig = await api('konfig');
+  } catch (e) {
+    $('sluzby').replaceChildren(el('div', { className: 'chyba', textContent: 'Nepodařilo se spojit se serverem. Zkontroluj připojení a otevři appku znovu.' }));
+    return;
+  }
+
+  const sb = $('sluzby');
+  sb.replaceChildren();
+  konfig.sluzby.forEach(s => {
+    const b = el('button', { className: 'sluzba', type: 'button' }, el('b', { textContent: s.nazev }), el('small', { textContent: s.minut + ' min' }));
+    b.setAttribute('aria-pressed', 'false');
+    b.onclick = () => { stav.sluzba = s.id; vyber(sb, b); nactiCasy(); };
+    sb.append(b);
+  });
+
+  const db = $('dny');
+  konfig.dny.forEach((d, i) => {
+    const [, m, den] = d.datum.split('-').map(Number);
+    const popis = i === 0 ? 'Dnes' : i === 1 ? 'Zítra' : DNY_KR[d.den];
+    const b = el('button', { className: 'den', type: 'button', disabled: !d.otevreno, title: d.otevreno ? '' : 'Zavřeno' },
+      el('small', { textContent: popis }), el('b', { textContent: den }), el('small', { textContent: m + '.' }));
+    b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', hezkeDatum(d.datum) + (d.otevreno ? '' : ', zavřeno'));
+    b.onclick = () => { stav.datum = d.datum; vyber(db, b); nactiCasy(); };
+    db.append(b);
+  });
+  aktualizuj();
+}
+
+$('odeslat').onclick = async () => {
+  const btn = $('odeslat');
+  $('chyba').textContent = '';
+  const jmeno = $('jmeno').value.trim(), telefon = $('telefon').value.trim();
+  if (jmeno.length < 2) { $('chyba').textContent = 'Napiš jméno, ať barber ví, koho čeká.'; $('jmeno').focus(); return; }
+  if (!/^\+?[0-9 ]{9,18}$/.test(telefon)) { $('chyba').textContent = 'Telefon musí mít aspoň 9 číslic.'; $('telefon').focus(); return; }
+  btn.disabled = true;
+  btn.textContent = 'Rezervuji…';
+  const pushId = await ziskejPushId();
+  try {
+    const r = await api('rezervuj', { sluzba: stav.sluzba, datum: stav.datum, cas: stav.cas, jmeno, telefon, poznamka: $('poznamka').value, pushId });
+    uloz('kontakt', { jmeno, telefon });
+    const seznam = ulozeno('terminy', []);
+    seznam.push({ id: r.id, token: r.token });
+    uloz('terminy', seznam);
+    toast(r.pripominky ? 'Rezervováno. Připomeneme se den předem.' : 'Rezervováno. Termín je tvůj.');
+    $('poznamka').value = '';
+    stav.cas = null;
+    nactiCasy();
+    ukaz('moje');
+  } catch (e) {
+    $('chyba').textContent = e.message;
+    if (/obsadil/i.test(e.message)) nactiCasy();
+  }
+  btn.textContent = 'Rezervovat';
+  aktualizuj();
+};
+
+/* ---- moje termíny ---- */
+async function nactiMoje() {
+  const box = $('moje');
+  const seznam = ulozeno('terminy', []);
+  const prazdne = () => box.replaceChildren(el('div', { className: 'prazdne' },
+    el('p', { textContent: 'Zatím tu nic není.' }),
+    el('button', { className: 'btn btn-hlavni', type: 'button', textContent: 'Rezervovat termín', onclick: () => ukaz('rez') })));
+  if (!seznam.length) return prazdne();
+  box.replaceChildren(el('p', { className: 'napoveda', textContent: 'Načítám…' }));
+  const vysledky = await Promise.all(seznam.map(x => api('detail', x).then(d => ({ ...d, token: x.token })).catch(() => null)));
+  const dnes = new Date().toLocaleDateString('sv-SE');
+  const zobrazit = vysledky.filter(d => d && d.datum >= dnes);
+  uloz('terminy', seznam.filter(x => zobrazit.some(d => d.id === x.id && d.stav === 'platna')));
+  zobrazit.sort((a, b) => (a.datum + a.cas).localeCompare(b.datum + b.cas));
+  box.replaceChildren();
+  if (!zobrazit.length) return prazdne();
+  zobrazit.forEach(d => box.append(kartaTerminu(d)));
+}
+
+function kartaTerminu(d) {
+  const platna = d.stav === 'platna';
+  const barber = d.stav === 'zrusil_barber';
+  const k = el('div', { className: 'termin' },
+    el('div', { className: 'horni' },
+      el('span', { className: 'termin-cas', textContent: d.cas }),
+      el('span', { className: 'stav' + (platna ? '' : ' zrus'), textContent: platna ? 'Platí' : barber ? 'Zrušil barber' : 'Zrušeno' })),
+    el('div', { className: 'termin-den', textContent: hezkeDatum(d.datum) }),
+    el('div', { className: 'termin-info', textContent: d.sluzba + ', do ' + konecCasu(d.cas, d.minut) }),
+    barber && d.duvod ? el('div', { className: 'duvod', textContent: 'Důvod: ' + d.duvod }) : null
+  );
+  if (platna) {
+    const b = el('button', { className: 'btn btn-cerveny', type: 'button', textContent: 'Zrušit termín' });
+    b.onclick = async () => {
+      if (!confirm('Zrušit termín ' + hezkeDatum(d.datum) + ' v ' + d.cas + '?')) return;
+      b.disabled = true;
+      try { await api('zrus', { id: d.id, token: d.token }); toast('Termín zrušen.'); nactiMoje(); }
+      catch (e) { toast(e.message); b.disabled = false; }
+    };
+    k.append(el('div', { className: 'akce' }, b));
+  } else {
+    k.append(el('div', { className: 'akce' }, el('button', { className: 'btn btn-tichy', type: 'button', textContent: 'Vybrat jiný termín', onclick: () => ukaz('rez') })));
+  }
+  return k;
+}
+
+init();
+</script>
+</body>
+</html>

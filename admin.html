@@ -13,7 +13,6 @@
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="app.css">
 <script src="config.js"></script>
-<script>window.NASTAVENI = Object.assign({}, window.NASTAVENI, { ONESIGNAL_APP_ID: '' });</script>
 <script src="common.js"></script>
 <style>main { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }</style>
 </head>
@@ -32,6 +31,14 @@
   </section>
 
   <section id="panel" class="skryte">
+    <div class="banner" id="pushBox">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+      <div style="flex:1">
+        <b id="pushNadpis">Upozornění na nové rezervace</b>
+        <div id="pushText">Když si někdo zarezervuje nebo zruší termín, přijde ti notifikace.</div>
+        <div class="akce"><button id="pushZapnout" class="btn btn-hlavni" type="button">Zapnout upozornění</button></div>
+      </div>
+    </div>
     <div class="horni" style="margin-top:18px">
       <p class="napoveda" id="souhrn"></p>
       <button class="btn btn-tichy" id="obnovit" type="button">Obnovit</button>
@@ -227,6 +234,25 @@ $('pridat').onclick = async () => {
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && PIN) nacti(); });
 setInterval(() => { if (PIN && !document.hidden) nacti(); }, 60000);
+/* ---- upozornění pro barbera ---- */
+function stavPush() {
+  const zapnuto = ulozeno('pushBarber', false) && OS_INST && OS_INST.Notifications.permission;
+  if (zapnuto) { $('pushBox').classList.add('skryte'); return; }
+  if (!pushPodporovan()) {
+    $('pushText').textContent = jeIOS && !jeNaPlose
+      ? 'Nejdřív si rozpis přidej na plochu (Sdílet → Přidat na plochu) a otevři ho odtamtud.'
+      : 'Tenhle prohlížeč upozornění neumí.';
+    $('pushZapnout').classList.add('skryte');
+  }
+}
+pushPripraven.then(stavPush);
+$('pushZapnout').onclick = async () => {
+  const b = $('pushZapnout'); b.disabled = true; b.textContent = 'Zapínám…';
+  const id = await ziskejPushId();
+  if (!id) { $('pushText').textContent = 'Upozornění nejsou povolená. Povol je v nastavení telefonu pro tuhle appku a zkus to znovu.'; b.disabled = false; b.textContent = 'Zkusit znovu'; return; }
+  try { await api('admin.push', { pin: PIN, pushId: id }); uloz('pushBarber', true); toast('Upozornění zapnutá.'); $('pushBox').classList.add('skryte'); }
+  catch (e) { $('pushText').textContent = e.message; b.disabled = false; b.textContent = 'Zkusit znovu'; }
+};
 if (PIN) prihlasit();
 </script>
 </body>

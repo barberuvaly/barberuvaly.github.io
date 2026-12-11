@@ -54,7 +54,7 @@
 
     <div class="krok ceka" id="k4">
       <div class="krok-hlava"><span class="krok-cislo">4</span><h2 class="krok-nazev">Na koho</h2></div>
-      <label for="jmeno">Jméno</label>
+      <label for="jmeno">Jméno a příjmení</label>
       <input id="jmeno" autocomplete="name" maxlength="60">
       <label for="telefon">Telefon</label>
       <input id="telefon" type="tel" autocomplete="tel" maxlength="16" placeholder="777 123 456">
@@ -217,7 +217,7 @@ $('odeslat').onclick = async () => {
   const btn = $('odeslat');
   $('chyba').textContent = '';
   const jmeno = $('jmeno').value.trim(), telefon = $('telefon').value.trim();
-  if (jmeno.length < 2) { $('chyba').textContent = 'Napiš jméno, ať barber ví, koho čeká.'; $('jmeno').focus(); return; }
+  if (jmeno.split(/\s+/).length < 2) { $('chyba').textContent = 'Napiš jméno i příjmení, ať barber ví, koho čeká.'; $('jmeno').focus(); return; }
   if (!/^\+?[0-9 ]{9,18}$/.test(telefon)) { $('chyba').textContent = 'Telefon musí mít aspoň 9 číslic.'; $('telefon').focus(); return; }
   btn.disabled = true;
   btn.textContent = 'Rezervuji…';
@@ -228,7 +228,7 @@ $('odeslat').onclick = async () => {
     const seznam = ulozeno('terminy', []);
     seznam.push({ id: r.id, token: r.token });
     uloz('terminy', seznam);
-    toast(r.pripominky ? 'Rezervováno. Připomeneme se den předem.' : 'Rezervováno. Termín je tvůj.');
+    toast('Tvoje rezervace byla vytvořena.');
     $('poznamka').value = '';
     stav.cas = null;
     nactiCasy();

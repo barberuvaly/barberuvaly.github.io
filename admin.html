@@ -25,8 +25,8 @@
   </header>
 
   <section id="prihlaseni" class="krok">
-    <label for="pin">PIN</label>
-    <input id="pin" type="password" inputmode="numeric" autocomplete="current-password">
+    <label for="pin">Heslo</label>
+    <input id="pin" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
     <button class="btn btn-hlavni btn-plny" id="prihlasit" type="button" style="margin-top:14px">Přihlásit</button>
     <div id="chybaPin" class="chyba" role="alert"></div>
   </section>
@@ -39,24 +39,40 @@
     <div id="rozpis"></div>
 
     <div class="krok">
-      <div class="krok-hlava"><h2 class="krok-nazev" style="font-size:20px">Zapsat nebo zablokovat čas</h2></div>
+      <div class="krok-hlava"><h2 class="krok-nazev" style="font-size:20px">Volno</h2></div>
+      <label for="vDatum">Den</label>
+      <input id="vDatum" type="date">
+      <div class="prepinac" role="radiogroup" aria-label="Rozsah volna">
+        <button type="button" role="radio" aria-checked="true" data-rozsah="den">Celý den</button>
+        <button type="button" role="radio" aria-checked="false" data-rozsah="cast">Část dne</button>
+      </div>
+      <div id="vCasy" class="dva skryte">
+        <div><label for="vOd">Od</label><input id="vOd" type="time" step="300" value="14:00"></div>
+        <div><label for="vDo">Do</label><input id="vDo" type="time" step="300" value="16:00"></div>
+      </div>
+      <label for="vPozn">Poznámka (vidíš jen ty)</label>
+      <input id="vPozn" maxlength="100" placeholder="Např. dovolená, lékař">
+      <button class="btn btn-hlavni btn-plny" id="vUlozit" type="button" style="margin-top:16px">Nastavit volno</button>
+      <div id="vChyba" class="chyba" role="alert"></div>
+    </div>
+
+    <div class="krok">
+      <div class="krok-hlava"><h2 class="krok-nazev" style="font-size:20px">Zapsat zákazníka</h2></div>
       <div class="dva">
         <div><label for="pDatum">Datum</label><input id="pDatum" type="date"></div>
         <div><label for="pCas">Čas</label><input id="pCas" type="time" step="300"></div>
       </div>
-      <label for="pSluzba">Co</label>
+      <label for="pSluzba">Služba</label>
       <select id="pSluzba">
         <option value="strih">Střih, 40 min</option>
         <option value="vousy">Vousy, 20 min</option>
         <option value="komplet">Střih + vousy, 60 min</option>
-        <option value="blokace">Blokace (pauza, volno)</option>
       </select>
-      <div id="blokMin" class="skryte"><label for="pMinut">Jak dlouho (min)</label><input id="pMinut" type="number" min="5" max="720" value="60"></div>
       <div class="dva">
         <div><label for="pJmeno">Jméno</label><input id="pJmeno" maxlength="60"></div>
         <div><label for="pTel">Telefon</label><input id="pTel" type="tel" maxlength="16"></div>
       </div>
-      <button class="btn btn-hlavni btn-plny" id="pridat" type="button" style="margin-top:16px">Uložit do rozpisu</button>
+      <button class="btn btn-hlavni btn-plny" id="pridat" type="button" style="margin-top:16px">Zapsat do rozpisu</button>
       <div id="chybaPridat" class="chyba" role="alert"></div>
     </div>
   </section>
@@ -101,14 +117,16 @@ function otevriZruseni(r) {
 function radek(r) {
   const blok = r.stav === 'blokace';
   const k = el('div', { className: 'radek' + (blok ? ' blokace' : '') },
-    el('div', {}, el('div', { className: 'od', textContent: r.cas }), el('div', { className: 'do', textContent: 'do ' + konecCasu(r.cas, r.minut) })),
+    blok && r.minut >= 1440
+      ? el('div', {}, el('div', { className: 'od', textContent: 'Celý' }), el('div', { className: 'do', textContent: 'den' }))
+      : el('div', {}, el('div', { className: 'od', textContent: r.cas }), el('div', { className: 'do', textContent: 'do ' + konecCasu(r.cas, r.minut) })),
     el('div', {},
-      el('div', { className: 'kdo', textContent: blok ? 'Blokováno' : (r.jmeno || 'Bez jména') }),
-      el('div', { className: 'termin-info', textContent: blok ? (r.minut + ' min') : r.sluzba }),
+      el('div', { className: 'kdo', textContent: blok ? 'Volno' : (r.jmeno || 'Bez jména') }),
+      blok ? null : el('div', { className: 'termin-info', textContent: r.sluzba }),
       r.telefon ? el('div', {}, el('a', { href: 'tel:' + r.telefon, textContent: r.telefon })) : null,
       r.poznamka ? el('div', { className: 'napoveda', textContent: '„' + r.poznamka + '“' }) : null,
       el('div', { className: 'akce' }, el('button', {
-        className: 'btn btn-cerveny', type: 'button', textContent: blok ? 'Zrušit blokaci' : 'Zrušit termín',
+        className: 'btn btn-cerveny', type: 'button', textContent: blok ? 'Zrušit volno' : 'Zrušit termín',
         onclick: async (ev) => {
           if (!blok) return otevriZruseni(r);
           ev.target.disabled = true;
@@ -135,7 +153,9 @@ async function nacti() {
     if (r.datum !== den) {
       den = r.datum;
       const n = budouci.filter(x => x.datum === den && x.stav === 'platna').length;
-      box.append(el('h2', { className: 'den-nadpis' }, den === dnes ? 'Dnes' : hezkeDatum(den), el('small', { textContent: n + (n === 1 ? ' zákazník' : n >= 2 && n <= 4 ? ' zákazníci' : ' zákazníků') })));
+      const celyDen = budouci.some(x => x.datum === den && x.stav === 'blokace' && x.minut >= 1440);
+      const pocetTxt = celyDen && !n ? 'volno' : n + (n === 1 ? ' zákazník' : n >= 2 && n <= 4 ? ' zákazníci' : ' zákazníků');
+      box.append(el('h2', { className: 'den-nadpis' }, den === dnes ? 'Dnes' : hezkeDatum(den), el('small', { textContent: pocetTxt })));
     }
     box.append(radek(r));
   });
@@ -163,15 +183,42 @@ async function prihlasit() {
 $('prihlasit').onclick = () => { PIN = $('pin').value.trim(); prihlasit(); };
 $('pin').onkeydown = e => { if (e.key === 'Enter') $('prihlasit').click(); };
 $('obnovit').onclick = async () => { await nacti(); toast('Aktualizováno'); };
-$('pSluzba').onchange = () => $('blokMin').classList.toggle('skryte', $('pSluzba').value !== 'blokace');
-$('pDatum').value = new Date().toLocaleDateString('sv-SE');
+$('pDatum').value = $('vDatum').value = new Date().toLocaleDateString('sv-SE');
+
+/* ---- volno ---- */
+let rozsah = 'den';
+document.querySelectorAll('.prepinac button').forEach(b => b.onclick = () => {
+  rozsah = b.dataset.rozsah;
+  document.querySelectorAll('.prepinac button').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+  $('vCasy').classList.toggle('skryte', rozsah !== 'cast');
+});
+const naMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+$('vUlozit').onclick = async () => {
+  $('vChyba').textContent = '';
+  if (!$('vDatum').value) { $('vChyba').textContent = 'Vyber den.'; return; }
+  let cas = '00:00', minut = 1440;
+  if (rozsah === 'cast') {
+    if (!$('vOd').value || !$('vDo').value) { $('vChyba').textContent = 'Vyplň od kdy do kdy.'; return; }
+    minut = naMin($('vDo').value) - naMin($('vOd').value);
+    if (minut <= 0) { $('vChyba').textContent = 'Konec musí být po začátku.'; return; }
+    cas = $('vOd').value;
+  }
+  $('vUlozit').disabled = true;
+  try {
+    await api('admin.pridej', { pin: PIN, datum: $('vDatum').value, cas, sluzba: 'blokace', minut, poznamka: $('vPozn').value });
+    $('vPozn').value = '';
+    toast(rozsah === 'den' ? 'Celý den je volno.' : 'Volno nastaveno.');
+    nacti();
+  } catch (e) { $('vChyba').textContent = e.message; }
+  $('vUlozit').disabled = false;
+};
 $('pridat').onclick = async () => {
   $('chybaPridat').textContent = '';
   if (!$('pCas').value) { $('chybaPridat').textContent = 'Vyplň čas.'; return; }
   $('pridat').disabled = true;
   try {
     await api('admin.pridej', { pin: PIN, datum: $('pDatum').value, cas: $('pCas').value, sluzba: $('pSluzba').value,
-      minut: $('pMinut').value, jmeno: $('pJmeno').value, telefon: $('pTel').value });
+      jmeno: $('pJmeno').value, telefon: $('pTel').value });
     ['pCas', 'pJmeno', 'pTel'].forEach(id => $(id).value = '');
     toast('Uloženo do rozpisu');
     nacti();

@@ -140,3 +140,8 @@ dialog h3 { font-family: var(--display); font-weight: 400; font-size: 28px; marg
   .hero img { width: 92px; height: 92px; }
   .casy { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* přepínač celý den / část dne */
+.prepinac { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 14px; background: var(--slate-lo); padding: 4px; border-radius: 6px; }
+.prepinac button { background: none; border: 0; border-radius: 4px; padding: 11px 0; font-weight: 600; color: var(--bone-dim); cursor: pointer; }
+.prepinac button[aria-checked="true"] { background: var(--bone); color: var(--ink); }

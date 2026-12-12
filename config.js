@@ -14,5 +14,5 @@ window.NASTAVENI = {
     telefon: ''
   },
   UCINNOST: '12. 12. 2026',
-  UCHOVAVANI_MESICU: 12
+  UCHOVAVANI: '3 měsíce'
 };

@@ -43,7 +43,7 @@
     <p>Údaje nepoužíváme k reklamě a nikomu je neprodáváme.</p>
 
     <h2>Jak dlouho</h2>
-    <p>Po dobu rezervace a <span id="mesice">12</span> měsíců po termínu. Potom se jméno, telefon, poznámka i označení telefonu automaticky smažou.</p>
+    <p>Po dobu rezervace a <span id="doba">3 měsíce</span> po termínu. Potom se jméno, telefon, poznámka i označení telefonu automaticky smažou.</p>
 
     <h2>Kdo s nimi pracuje</h2>
     <ul>
@@ -78,7 +78,7 @@ const box = document.getElementById('spravce');
     box.append(p);
   });
 document.getElementById('ucinnost').textContent = N.UCINNOST || '';
-document.getElementById('mesice').textContent = N.UCHOVAVANI_MESICU || 12;
+document.getElementById('doba').textContent = N.UCHOVAVANI || '3 měsíce';
 </script>
 </body>
 </html>

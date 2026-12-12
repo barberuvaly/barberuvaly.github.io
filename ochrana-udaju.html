@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a2d33">
+<title>Ochrana osobních údajů – Barber Úvaly</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+<script src="config.js"></script>
+<style>
+  main { padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
+  .text h2 { font-size: 18px; font-weight: 700; margin: 28px 0 8px; }
+  .text p, .text li { color: var(--bone); font-size: 16px; line-height: 1.6; margin: 0 0 10px; max-width: 64ch; }
+  .text ul { padding-left: 20px; margin: 0 0 10px; }
+  .text .napoveda { margin-top: 28px; }
+  .spravce { background: var(--slate-hi); border-radius: 4px; padding: 14px 16px; }
+  .spravce p { margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <header class="hero maly">
+    <a href="./" aria-label="Zpět na rezervace"><img src="logo-512.png" alt=""></a>
+    <h1 class="znacka">Ochrana údajů</h1>
+  </header>
+
+  <div class="text">
+    <p style="margin-top:18px">Tady najdeš, co o tobě rezervační appka ukládá, proč a jak dlouho.</p>
+
+    <h2>Kdo údaje spravuje</h2>
+    <div class="spravce" id="spravce"></div>
+
+    <h2>Jaké údaje</h2>
+    <ul>
+      <li>jméno a příjmení, telefon a poznámka, pokud ji napíšeš,</li>
+      <li>vybraná služba, den a čas,</li>
+      <li>když povolíš upozornění, technické označení tvého telefonu pro jejich doručení.</li>
+    </ul>
+
+    <h2>Proč</h2>
+    <p>Aby barber věděl, koho čeká, mohl ti zavolat, kdyby se něco změnilo, a aby ti přišla připomínka termínu. Údaje jsou potřeba k vyřízení rezervace (čl. 6 odst. 1 písm. b) GDPR), proto nežádáme zvláštní souhlas. Upozornění dostáváš jen tehdy, když je v telefonu povolíš, a vypnout je můžeš kdykoli v nastavení telefonu.</p>
+    <p>Údaje nepoužíváme k reklamě a nikomu je neprodáváme.</p>
+
+    <h2>Jak dlouho</h2>
+    <p>Po dobu rezervace a <span id="mesice">12</span> měsíců po termínu. Potom se jméno, telefon, poznámka i označení telefonu automaticky smažou.</p>
+
+    <h2>Kdo s nimi pracuje</h2>
+    <ul>
+      <li><b>Google</b> – úložiště rezervací,</li>
+      <li><b>OneSignal, Inc.</b> (USA) – doručení upozornění; přenos do USA je ošetřen certifikací EU-US Data Privacy Framework,</li>
+      <li><b>GitHub</b> – provoz webové stránky appky.</li>
+    </ul>
+
+    <h2>Ve tvém telefonu</h2>
+    <p>Appka si v telefonu pamatuje tvoje jméno, telefon a seznam tvých termínů, abys je nemusel vyplňovat znovu. Smažeš je vymazáním dat webu v prohlížeči nebo odebráním appky z plochy.</p>
+
+    <h2>Tvoje práva</h2>
+    <p>Můžeš chtít vědět, jaké údaje o tobě máme, nechat je opravit nebo smazat, omezit jejich zpracování nebo proti němu vznést námitku. Stačí se ozvat správci (kontakt výše), vyřídíme to do měsíce. Pokud s námi nebudeš spokojený, můžeš si stěžovat u Úřadu pro ochranu osobních údajů (<a href="https://uoou.gov.cz" rel="noopener">uoou.gov.cz</a>).</p>
+
+    <p class="napoveda">Platné od <span id="ucinnost"></span>.</p>
+    <div class="akce"><a class="btn btn-tichy" href="./">Zpět na rezervace</a></div>
+  </div>
+</main>
+<script>
+const N = window.NASTAVENI || {}, S = N.SPRAVCE || {};
+const box = document.getElementById('spravce');
+[['', S.nazev], ['Provozovatel: ', S.provozovatel], ['IČO: ', S.ico], ['', S.adresa], ['E-mail: ', S.email], ['Telefon: ', S.telefon]]
+  .filter(([, v]) => v).forEach(([k, v]) => {
+    const p = document.createElement('p');
+    if (k === 'E-mail: ' || k === 'Telefon: ') {
+      p.append(k);
+      const a = document.createElement('a');
+      a.href = (k === 'E-mail: ' ? 'mailto:' : 'tel:') + v.replace(/\s/g, '');
+      a.textContent = v; p.append(a);
+    } else p.textContent = k + v;
+    if (!k && v === S.nazev) p.style.fontWeight = '700';
+    box.append(p);
+  });
+document.getElementById('ucinnost').textContent = N.UCINNOST || '';
+document.getElementById('mesice').textContent = N.UCHOVAVANI_MESICU || 12;
+</script>
+</body>
+</html>
